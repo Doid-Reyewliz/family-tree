@@ -56,11 +56,21 @@ export function isSupabaseConfigured(
   return Boolean(url && key);
 }
 
+export function normalizeSupabaseUrl(rawUrl: string): string {
+  const trimmed = rawUrl.trim();
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.origin;
+  } catch {
+    return trimmed.replace(/\/+$/, '');
+  }
+}
+
 export function createRepository(
   env: Record<string, string | undefined> = import.meta.env as Record<string, string | undefined>,
 ): FamilyRepository {
   if (isSupabaseConfigured(env)) {
-    const url = env.VITE_SUPABASE_URL!.trim();
+    const url = normalizeSupabaseUrl(env.VITE_SUPABASE_URL!);
     const anonKey = env.VITE_SUPABASE_ANON_KEY!.trim();
     const familyEmail = env.VITE_FAMILY_AUTH_EMAIL?.trim() || 'family@familytree.local';
     const client = createClient(url, anonKey, {

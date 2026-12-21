@@ -19,8 +19,10 @@ jobs:
             echo "Supabase secrets are not configured yet; skipping keep-alive ping."
             exit 0
           fi
+          BASE_URL="${SUPABASE_URL%%/rest/v1*}"
+          BASE_URL="${BASE_URL%/}"
           curl --fail --silent --show-error \
-            -X POST "${SUPABASE_URL%/}/rest/v1/rpc/ping" \
+            -X POST "${BASE_URL}/rest/v1/rpc/ping" \
             -H "apikey: ${SUPABASE_ANON_KEY}" \
             -H "Content-Type: application/json" \
             -d '{}'

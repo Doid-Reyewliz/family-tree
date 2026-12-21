@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { BackupPayloadV1 } from '../domain/types';
-import { createRepository, isSupabaseConfigured } from './repository';
+import { createRepository, isSupabaseConfigured, normalizeSupabaseUrl } from './repository';
 import { LocalDemoRepository } from './localDemoRepository';
 import { SupabaseFamilyRepository, type SupabaseLikeClient } from './supabaseRepository';
 
@@ -22,6 +22,13 @@ describe('repository factory & env detection', () => {
       VITE_SUPABASE_ANON_KEY: 'anon-key-123',
     });
     expect(supaRepo.mode).toBe('supabase');
+  });
+
+  it('normalizes Supabase URLs pasted with /rest/v1/ or trailing slashes back to origin', () => {
+    expect(normalizeSupabaseUrl('https://demo.supabase.co/rest/v1/')).toBe('https://demo.supabase.co');
+    expect(normalizeSupabaseUrl(' https://demo.supabase.co/auth/v1 ')).toBe('https://demo.supabase.co');
+    expect(normalizeSupabaseUrl('http://127.0.0.1:54321/rest/v1')).toBe('http://127.0.0.1:54321');
+    expect(normalizeSupabaseUrl('https://demo.supabase.co/')).toBe('https://demo.supabase.co');
   });
 });
 
