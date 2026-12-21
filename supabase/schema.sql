@@ -115,7 +115,11 @@ CREATE TRIGGER relationships_prevent_cycle
   BEFORE INSERT OR UPDATE ON public.relationships
   FOR EACH ROW EXECUTE FUNCTION public.prevent_relationship_cycle();
 
--- 3. Строгая защита Row Level Security (только вошедшие по семейному коду)
+-- 3. Права на таблицы и строгая защита Row Level Security (только вошедшие по семейному коду)
+GRANT USAGE ON SCHEMA public TO authenticated;
+REVOKE ALL ON public.family_settings, public.people, public.relationships FROM anon, PUBLIC;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.family_settings, public.people, public.relationships TO authenticated;
+
 ALTER TABLE public.family_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.people ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.relationships ENABLE ROW LEVEL SECURITY;

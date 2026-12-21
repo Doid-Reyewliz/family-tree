@@ -11,6 +11,8 @@ describe('supabase/schema.sql security & functional contract', () => {
     expect(sql).toMatch(/ALTER TABLE\s+public\.family_settings\s+ENABLE ROW LEVEL SECURITY/i);
     expect(sql).toMatch(/ALTER TABLE\s+public\.people\s+ENABLE ROW LEVEL SECURITY/i);
     expect(sql).toMatch(/ALTER TABLE\s+public\.relationships\s+ENABLE ROW LEVEL SECURITY/i);
+    expect(sql).toMatch(/GRANT SELECT, INSERT, UPDATE, DELETE ON public\.family_settings, public\.people, public\.relationships TO authenticated/i);
+    expect(sql).toMatch(/REVOKE ALL ON public\.family_settings, public\.people, public\.relationships FROM anon, PUBLIC/i);
     expect(sql).toMatch(/auth\.role\(\)\s*=\s*'authenticated'/i);
 
     // Private bucket portraits (public = false)
