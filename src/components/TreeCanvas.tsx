@@ -223,20 +223,20 @@ export function TreeCanvas({
   if (people.length === 0) {
     return (
       <div className="flex-1 canvas-paper-bg flex items-center justify-center p-6">
-        <div className="max-w-md text-center bg-[#FFFDF9] border border-[#E5DDD0] rounded-2xl p-8 shadow-sm">
-          <div className="w-14 h-14 mx-auto rounded-full bg-[#F4EFE6] border border-[#DFD2BC] flex items-center justify-center text-[#4F6B5A] mb-4">
+        <div className="max-w-md text-center bg-[var(--bg-card)] border border-[var(--border-warm)] rounded-2xl p-8 shadow-sm">
+          <div className="w-14 h-14 mx-auto rounded-full bg-[var(--bg-elevated)] border border-[var(--border-input)] flex items-center justify-center text-[var(--accent-sage)] mb-4">
             <UserPlus className="w-6 h-6" />
           </div>
-          <h2 className="font-serif-heirloom text-2xl font-semibold text-[#1F2A24]">
+          <h2 className="font-serif-heirloom text-2xl font-semibold text-[var(--ink-primary)]">
             Древо пока пустое
           </h2>
-          <p className="text-sm text-[#5A645E] mt-2 leading-relaxed">
+          <p className="text-sm text-[var(--ink-muted)] mt-2 leading-relaxed">
             Добавьте первого человека — например, себя, бабушку или прабабушку. Фото добавлять необязательно.
           </p>
           <button
             type="button"
             onClick={onAddFirstPerson}
-            className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#4F6B5A] hover:bg-[#3B5244] text-[#FFFDF9] text-sm font-medium transition cursor-pointer"
+            className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--accent-sage)] hover:bg-[var(--accent-sage-dark)] text-[#FFFDF9] text-sm font-medium transition cursor-pointer"
           >
             <UserPlus className="w-4 h-4" />
             Добавить первого родственника
@@ -283,7 +283,7 @@ export function TreeCanvas({
                 key={edge.id}
                 d={d}
                 fill="none"
-                stroke="#B8A990"
+                stroke="var(--connector-parent)"
                 strokeWidth="2"
                 strokeLinecap="round"
               />
@@ -304,19 +304,26 @@ export function TreeCanvas({
                 <path
                   d={d}
                   fill="none"
-                  stroke="#B8935A"
+                  stroke="var(--connector-spouse)"
                   strokeWidth="2.2"
                   strokeDasharray={isDivorced ? '5 4' : undefined}
                 />
                 {!edge.curved && (
-                  <circle cx={midX} cy={midY} r="4" fill="#FFFDF9" stroke="#B8935A" strokeWidth="2" />
+                  <circle
+                    cx={midX}
+                    cy={midY}
+                    r="4"
+                    fill="var(--bg-card)"
+                    stroke="var(--connector-spouse)"
+                    strokeWidth="2"
+                  />
                 )}
                 {edge.year && (
                   <text
                     x={midX}
                     y={midY - 8}
                     textAnchor="middle"
-                    className="fill-[#8A7553] text-[10px] font-medium"
+                    className="fill-[var(--ink-gold)] text-[10px] font-medium"
                   >
                     {edge.year}
                   </text>
@@ -350,13 +357,13 @@ export function TreeCanvas({
       </div>
 
       {/* Floating Canvas Controls */}
-      <div className="absolute bottom-5 right-5 flex flex-col gap-1.5 bg-[#FFFDF9]/95 backdrop-blur border border-[#E5DDD0] rounded-2xl p-1.5 shadow-md">
+      <div className="absolute bottom-5 right-5 flex flex-col gap-1.5 bg-[var(--bg-card-translucent)] backdrop-blur border border-[var(--border-warm)] rounded-2xl p-1.5 shadow-md">
         <button
           type="button"
           onClick={() => zoomBy(1.18)}
           aria-label="Приблизить"
           title="Приблизить"
-          className="w-9 h-9 rounded-xl flex items-center justify-center text-[#2E3A33] hover:bg-[#F4EFE6] transition cursor-pointer"
+          className="w-9 h-9 rounded-xl flex items-center justify-center text-[var(--ink-secondary)] hover:bg-[var(--bg-elevated)] transition cursor-pointer"
         >
           <Plus className="w-4 h-4" />
         </button>
@@ -365,17 +372,17 @@ export function TreeCanvas({
           onClick={() => zoomBy(0.84)}
           aria-label="Отдалить"
           title="Отдалить"
-          className="w-9 h-9 rounded-xl flex items-center justify-center text-[#2E3A33] hover:bg-[#F4EFE6] transition cursor-pointer"
+          className="w-9 h-9 rounded-xl flex items-center justify-center text-[var(--ink-secondary)] hover:bg-[var(--bg-elevated)] transition cursor-pointer"
         >
           <Minus className="w-4 h-4" />
         </button>
-        <div className="h-px bg-[#ECE4D7] mx-1.5" />
+        <div className="h-px bg-[var(--border-soft)] mx-1.5" />
         <button
           type="button"
           onClick={fitToScreen}
           aria-label="По размеру экрана"
           title="По размеру экрана"
-          className="w-9 h-9 rounded-xl flex items-center justify-center text-[#2E3A33] hover:bg-[#F4EFE6] transition cursor-pointer"
+          className="w-9 h-9 rounded-xl flex items-center justify-center text-[var(--ink-secondary)] hover:bg-[var(--bg-elevated)] transition cursor-pointer"
         >
           <Maximize2 className="w-4 h-4" />
         </button>
@@ -385,7 +392,7 @@ export function TreeCanvas({
             onClick={() => centerOnPerson(rootPersonId)}
             aria-label="По центру древа"
             title="По центру древа"
-            className="w-9 h-9 rounded-xl flex items-center justify-center text-[#2E3A33] hover:bg-[#F4EFE6] transition cursor-pointer"
+            className="w-9 h-9 rounded-xl flex items-center justify-center text-[var(--ink-secondary)] hover:bg-[var(--bg-elevated)] transition cursor-pointer"
           >
             <Crosshair className="w-4 h-4" />
           </button>
@@ -393,11 +400,11 @@ export function TreeCanvas({
       </div>
 
       {/* Subtle hint badge on bottom-left */}
-      <div className="hidden sm:flex absolute bottom-5 left-5 items-center gap-2 px-3 py-1.5 rounded-full bg-[#FFFDF9]/90 backdrop-blur border border-[#E5DDD0] text-xs text-[#5A645E] shadow-xs">
-        <span>Людей в древе: <strong className="text-[#1F2A24]">{people.length}</strong></span>
-        <span className="text-[#D4C8B4]">•</span>
+      <div className="hidden sm:flex absolute bottom-5 left-5 items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--bg-card-translucent)] backdrop-blur border border-[var(--border-warm)] text-xs text-[var(--ink-muted)] shadow-xs">
+        <span>Людей в древе: <strong className="text-[var(--ink-primary)]">{people.length}</strong></span>
+        <span className="text-[var(--border-input)]">•</span>
         <span>
-          Без фото: <strong className="text-[#8A6734]">{people.filter((p) => !p.photoPath).length}</strong>
+          Без фото: <strong className="text-[var(--ink-gold)]">{people.filter((p) => !p.photoPath).length}</strong>
         </span>
       </div>
     </div>

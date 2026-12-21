@@ -4,6 +4,18 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Семейное древо — Семейный архив</title>
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('family-tree-theme');
+          if (t !== 'light' && t !== 'dark') {
+            t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          }
+          document.documentElement.dataset.theme = t;
+          document.documentElement.style.colorScheme = t;
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -11,7 +23,7 @@
       rel="stylesheet"
     />
   </head>
-  <body class="bg-[#FAF7F2] text-[#1F2A24] antialiased selection:bg-[#4F6B5A]/20">
+  <body class="bg-[var(--bg-canvas)] text-[var(--ink-primary)] antialiased selection:bg-[var(--accent-sage)]/25">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

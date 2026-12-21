@@ -36,12 +36,12 @@ export function PersonCard({
   const displayName = formatShortName(person);
 
   const ringClass = selected
-    ? 'border-[#4F6B5A] ring-2 ring-[#4F6B5A]/35 shadow-lg'
+    ? 'border-[var(--accent-sage)] ring-2 ring-[var(--accent-sage)]/40 shadow-lg'
     : highlighted
-      ? 'border-[#B8935A] ring-4 ring-[#B8935A]/35 shadow-lg'
+      ? 'border-[var(--accent-gold)] ring-4 ring-[var(--accent-gold)]/35 shadow-lg'
       : isMissingHighlight
-        ? 'border-[#B8935A] ring-2 ring-[#B8935A]/30 shadow-md'
-        : 'border-[#E5DDD0] hover:border-[#C7B69B] shadow-[0_6px_22px_-12px_rgba(31,42,36,0.22)] hover:shadow-[0_12px_28px_-12px_rgba(31,42,36,0.28)]';
+        ? 'border-[var(--accent-gold)] ring-2 ring-[var(--accent-gold)]/35 shadow-md'
+        : 'border-[var(--border-warm)] hover:border-[var(--border-hover)] shadow-[0_6px_22px_-12px_rgba(0,0,0,0.3)] hover:shadow-[0_12px_28px_-12px_rgba(0,0,0,0.38)]';
 
   return (
     <button
@@ -59,7 +59,7 @@ export function PersonCard({
         width: `${width}px`,
         height: `${height}px`,
       }}
-      className={`absolute rounded-2xl bg-[#FFFDF9] border transition-all duration-200 text-left cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#4F6B5A] ${ringClass} ${
+      className={`absolute rounded-2xl bg-[var(--bg-card)] border transition-all duration-200 text-left cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--accent-sage)] ${ringClass} ${
         isDimmed ? 'opacity-40 hover:opacity-75' : 'opacity-100'
       }`}
     >
@@ -68,31 +68,33 @@ export function PersonCard({
           <div className="relative">
             <PersonAvatar person={person} photoUrl={photoUrl} size="md" />
             {isMissingHighlight && (
-              <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#F5EAD8] text-[#7D5B2B] border border-[#DFC79F]">
+              <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] font-medium px-2 py-0.5 rounded-full bg-[var(--badge-warm-bg)] text-[var(--badge-warm-text)] border border-[var(--badge-warm-border)]">
                 без фото
               </span>
             )}
           </div>
 
           <div className="w-full min-w-0 mt-2">
-            <p className="font-serif-heirloom text-[18px] leading-tight font-semibold text-[#1F2A24] truncate">
+            <p className="font-serif-heirloom text-[18px] leading-tight font-semibold text-[var(--ink-primary)] truncate">
               {displayName}
             </p>
             {person.maidenName && (
-              <p className="text-[11px] text-[#7A6B56] truncate mt-0.5">
+              <p className="text-[11px] text-[var(--ink-gold)] truncate mt-0.5">
                 ур. {person.maidenName}
               </p>
             )}
             {person.patronymic && !person.maidenName && (
-              <p className="text-[11px] text-[#6C7770] truncate mt-0.5">{person.patronymic}</p>
+              <p className="text-[11px] text-[var(--ink-muted)] truncate mt-0.5">
+                {person.patronymic}
+              </p>
             )}
           </div>
 
-          <div className="w-full pt-1.5 border-t border-[#F0E9DC] flex items-center justify-center gap-1.5 text-[11px] text-[#5A645E]">
+          <div className="w-full pt-1.5 border-t border-[var(--border-soft)] flex items-center justify-center gap-1.5 text-[11px] text-[var(--ink-muted)]">
             {dates ? (
               <span className="truncate">{dates}</span>
             ) : (
-              <span className="text-[#9BA29D] italic">даты не указаны</span>
+              <span className="text-[var(--ink-faint)] italic">даты не указаны</span>
             )}
           </div>
         </div>
@@ -100,13 +102,17 @@ export function PersonCard({
         <div className="h-full flex items-center gap-3 px-3.5 py-2.5">
           <PersonAvatar person={person} photoUrl={null} size="sm" forceMonogram />
           <div className="min-w-0 flex-1">
-            <p className="font-serif-heirloom text-[16px] leading-tight font-semibold text-[#1F2A24] truncate">
+            <p className="font-serif-heirloom text-[16px] leading-tight font-semibold text-[var(--ink-primary)] truncate">
               {displayName}
             </p>
             {person.maidenName && (
-              <p className="text-[11px] text-[#7A6B56] truncate">ур. {person.maidenName}</p>
+              <p className="text-[11px] text-[var(--ink-gold)] truncate">
+                ур. {person.maidenName}
+              </p>
             )}
-            {dates && <p className="text-[11px] text-[#5A645E] truncate mt-0.5">{dates}</p>}
+            {dates && (
+              <p className="text-[11px] text-[var(--ink-muted)] truncate mt-0.5">{dates}</p>
+            )}
           </div>
         </div>
       )}

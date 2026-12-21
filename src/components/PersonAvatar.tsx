@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { getInitials, getMonogramPalette } from '../domain/graph';
 import type { Person } from '../domain/types';
 
@@ -34,7 +34,7 @@ export function PersonAvatar({
   if (showImage && photoUrl) {
     return (
       <div
-        className={`${SIZE_CLASSES[size]} relative rounded-full overflow-hidden shrink-0 ring-2 ring-[#DFD2BC] ring-offset-2 ring-offset-[#FFFDF9] bg-[#F4EFE6]`}
+        className={`${SIZE_CLASSES[size]} relative rounded-full overflow-hidden shrink-0 ring-2 ring-[var(--border-input)] ring-offset-2 ring-offset-[var(--bg-card)] bg-[var(--bg-elevated)]`}
       >
         <img
           src={photoUrl}
@@ -46,20 +46,22 @@ export function PersonAvatar({
     );
   }
 
+  const vars = {
+    '--m-bg': palette.bg,
+    '--m-ring': palette.ring,
+    '--m-text': palette.text,
+    '--m-bg-d': palette.darkBg,
+    '--m-ring-d': palette.darkRing,
+    '--m-text-d': palette.darkText,
+  } as CSSProperties;
+
   return (
     <div
       aria-label={`Монограмма ${initials}`}
-      style={{
-        backgroundColor: palette.bg,
-        color: palette.text,
-        borderColor: palette.ring,
-      }}
-      className={`${SIZE_CLASSES[size]} relative rounded-full shrink-0 border-2 flex items-center justify-center font-serif-heirloom font-semibold tracking-wider select-none shadow-inner`}
+      style={vars}
+      className={`${SIZE_CLASSES[size]} monogram-medallion relative rounded-full shrink-0 border-2 flex items-center justify-center font-serif-heirloom font-semibold tracking-wider select-none shadow-inner`}
     >
-      <span
-        style={{ borderColor: palette.ring }}
-        className="w-[84%] h-[84%] rounded-full border border-dashed flex items-center justify-center opacity-95"
-      >
+      <span className="monogram-medallion-ring w-[84%] h-[84%] rounded-full border border-dashed flex items-center justify-center opacity-95">
         {initials}
       </span>
     </div>

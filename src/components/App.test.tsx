@@ -298,4 +298,29 @@ describe('App — Family Tree UI & Integration Flows', () => {
     fireEvent(canvas, wheelEvent);
     expect(wheelEvent.defaultPrevented).toBe(true);
   });
+
+  it('toggles dark theme from AuthGate and Toolbar and persists preference in localStorage', async () => {
+    const user = userEvent.setup();
+    document.documentElement.removeAttribute('data-theme');
+
+    const supaRepo = createMockSupabaseRepo(false);
+    const { unmount } = render(<App repository={supaRepo} />);
+
+    const authThemeBtn = await screen.findByRole('button', { name: /тёмную тему/i });
+    await user.click(authThemeBtn);
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(localStorage.getItem('family-tree-theme')).toBe('dark');
+    unmount();
+
+    // Persists across reload into the main workspace and toggles back to light from Toolbar
+    const demoRepo = new LocalDemoRepository();
+    render(<App repository={demoRepo} />);
+    await screen.findByTestId('tree-canvas');
+    expect(document.documentElement.dataset.theme).toBe('dark');
+
+    const toolbarThemeBtn = screen.getByRole('button', { name: /светлую тему/i });
+    await user.click(toolbarThemeBtn);
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(localStorage.getItem('family-tree-theme')).toBe('light');
+  });
 });

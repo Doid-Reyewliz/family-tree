@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import type { Person, PhotoFilter, ViewMode } from './domain/types';
 import { createRepository, type FamilyRepository } from './services/repository';
 import { useFamilyTree, type RelativeLinkIntent } from './hooks/useFamilyTree';
+import { useTheme } from './hooks/useTheme';
 import { AuthGate } from './components/AuthGate';
 import { Toolbar } from './components/Toolbar';
 import { TreeCanvas } from './components/TreeCanvas';
@@ -17,6 +18,7 @@ interface AppProps {
 export function App({ repository }: AppProps) {
   const repo = useMemo(() => repository ?? createRepository(), [repository]);
   const tree = useFamilyTree(repo);
+  const { theme, toggleTheme } = useTheme();
 
   const [viewMode, setViewMode] = useState<ViewMode>('photo');
   const [photoFilter, setPhotoFilter] = useState<PhotoFilter>('all');
@@ -48,25 +50,29 @@ export function App({ repository }: AppProps) {
   if (!tree.authChecked) {
     return (
       <main className="min-h-screen canvas-paper-bg flex items-center justify-center">
-        <p className="font-serif-heirloom text-xl text-[#5A645E]">Открываем семейный архив…</p>
+        <p className="font-serif-heirloom text-xl text-[var(--ink-muted)]">
+          Открываем семейный архив…
+        </p>
       </main>
     );
   }
 
   // Strict closed passcode gate whenever Supabase is configured and session is absent
   if (tree.mode === 'supabase' && !tree.isAuthenticated) {
-    return <AuthGate onSignIn={tree.signIn} />;
+    return <AuthGate theme={theme} onToggleTheme={toggleTheme} onSignIn={tree.signIn} />;
   }
 
   return (
-    <div className="h-screen flex flex-col overflow-hidden bg-[#FAF7F2]">
+    <div className="h-screen flex flex-col overflow-hidden bg-[var(--bg-canvas)]">
       <Toolbar
         familyTitle={tree.data.settings.familyTitle}
         people={tree.data.people}
         mode={tree.mode}
         status={tree.status}
+        theme={theme}
         viewMode={viewMode}
         photoFilter={photoFilter}
+        onToggleTheme={toggleTheme}
         onUpdateTitle={tree.updateFamilyTitle}
         onChangeViewMode={setViewMode}
         onChangePhotoFilter={setPhotoFilter}
@@ -88,7 +94,7 @@ export function App({ repository }: AppProps) {
       {tree.error && (
         <div
           role="alert"
-          className="px-4 py-2 bg-[#FDF2F0] border-b border-[#F0CFCB] text-xs text-[#A63D33] flex items-center justify-between"
+          className="px-4 py-2 bg-[var(--danger-bg)] border-b border-[var(--danger-border)] text-xs text-[var(--danger-text)] flex items-center justify-between"
         >
           <span>{tree.error}</span>
           <button
@@ -103,7 +109,7 @@ export function App({ repository }: AppProps) {
 
       {tree.loading && tree.data.people.length === 0 ? (
         <div className="flex-1 canvas-paper-bg flex items-center justify-center">
-          <p className="font-serif-heirloom text-xl text-[#5A645E]">Загружаем древо…</p>
+          <p className="font-serif-heirloom text-xl text-[var(--ink-muted)]">Загружаем древо…</p>
         </div>
       ) : (
         <TreeCanvas

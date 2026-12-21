@@ -32,7 +32,7 @@ export function BackupModal({ data, onClose, onRestore }: BackupModalProps) {
     a.href = url;
     a.download = `family-tree-${dateStamp}.json`;
     a.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const handleFilePick = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -72,7 +72,7 @@ export function BackupModal({ data, onClose, onRestore }: BackupModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1F2A24]/35 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--backdrop)] backdrop-blur-[2px]"
       onClick={onClose}
     >
       <div
@@ -80,41 +80,41 @@ export function BackupModal({ data, onClose, onRestore }: BackupModalProps) {
         aria-modal="true"
         aria-label="Резервная копия семейного древа"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md bg-[#FFFDF9] border border-[#E5DDD0] rounded-2xl shadow-2xl p-6 space-y-5"
+        className="w-full max-w-md bg-[var(--bg-card)] border border-[var(--border-warm)] rounded-2xl shadow-2xl p-6 space-y-5"
       >
         <div className="flex items-center justify-between">
-          <h2 className="font-serif-heirloom text-2xl font-semibold text-[#1F2A24]">
+          <h2 className="font-serif-heirloom text-2xl font-semibold text-[var(--ink-primary)]">
             Резервная копия
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Закрыть"
-            className="p-1.5 rounded-lg text-[#5A645E] hover:bg-[#F4EFE6] cursor-pointer"
+            className="p-1.5 rounded-lg text-[var(--ink-muted)] hover:bg-[var(--bg-elevated)] cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="rounded-xl bg-[#FAF7F2] border border-[#ECE4D7] p-4 space-y-2.5">
-          <p className="text-sm font-medium text-[#1F2A24]">Скачать снимок древа (JSON)</p>
-          <p className="text-xs text-[#5A645E] leading-relaxed">
+        <div className="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-soft)] p-4 space-y-2.5">
+          <p className="text-sm font-medium text-[var(--ink-primary)]">Скачать снимок древа (JSON)</p>
+          <p className="text-xs text-[var(--ink-muted)] leading-relaxed">
             Сохранит все карточки ({data.people.length}), истории и родственные связи ({data.relationships.length}). Сами файлы фотографий остаются в защищённом хранилище Supabase.
           </p>
           <button
             type="button"
             onClick={handleDownload}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#4F6B5A] hover:bg-[#3B5244] text-white text-xs font-medium transition cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--accent-sage)] hover:bg-[var(--accent-sage-dark)] text-white text-xs font-medium transition cursor-pointer"
           >
             <Download className="w-4 h-4" />
             Скачать JSON-копию
           </button>
         </div>
 
-        <div className="rounded-xl bg-[#FAF7F2] border border-[#ECE4D7] p-4 space-y-3">
-          <p className="text-sm font-medium text-[#1F2A24]">Восстановить из JSON-копии</p>
-          <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#DDD3C3] bg-white hover:bg-[#F4EFE6] text-xs font-medium text-[#2E3A33] cursor-pointer">
-            <Upload className="w-4 h-4 text-[#4F6B5A]" />
+        <div className="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-soft)] p-4 space-y-3">
+          <p className="text-sm font-medium text-[var(--ink-primary)]">Восстановить из JSON-копии</p>
+          <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[var(--border-input)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-xs font-medium text-[var(--ink-secondary)] cursor-pointer">
+            <Upload className="w-4 h-4 text-[var(--accent-sage)]" />
             <span>Выбрать JSON-файл</span>
             <input
               type="file"
@@ -126,14 +126,17 @@ export function BackupModal({ data, onClose, onRestore }: BackupModalProps) {
           </label>
 
           {error && (
-            <p role="alert" className="text-xs text-[#A63D33] bg-[#FDF2F0] border border-[#F0CFCB] rounded-lg px-3 py-2">
+            <p
+              role="alert"
+              className="text-xs text-[var(--danger-text)] bg-[var(--danger-bg)] border border-[var(--danger-border)] rounded-lg px-3 py-2"
+            >
               {error}
             </p>
           )}
 
           {pendingPayload && (
-            <div className="rounded-xl bg-[#FDF4E7] border border-[#E5C99A] p-3.5 space-y-2.5">
-              <div className="flex items-start gap-2 text-xs text-[#734E1D]">
+            <div className="rounded-xl bg-[var(--badge-warm-bg)] border border-[var(--badge-warm-border)] p-3.5 space-y-2.5">
+              <div className="flex items-start gap-2 text-xs text-[var(--badge-warm-text)]">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 <p className="leading-relaxed">
                   <strong>Внимание:</strong> текущее древо будет полностью заменено файлом «{pendingPayload.settings.familyTitle}» ({pendingPayload.people.length} чел., {pendingPayload.relationships.length} связей). Если в новом проекте нет старых файлов фото, вместо них аккуратно отобразятся монограммы.
@@ -144,14 +147,14 @@ export function BackupModal({ data, onClose, onRestore }: BackupModalProps) {
                   type="button"
                   disabled={restoring}
                   onClick={handleConfirmRestore}
-                  className="px-3.5 py-1.5 rounded-lg bg-[#A63D33] hover:bg-[#8B3128] text-white text-xs font-medium cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-lg bg-[var(--danger-solid)] hover:bg-[var(--danger-solid-hover)] text-white text-xs font-medium cursor-pointer"
                 >
                   {restoring ? 'Восстанавливаем…' : 'Заменить древо'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setPendingPayload(null)}
-                  className="px-3.5 py-1.5 rounded-lg border border-[#DDD3C3] bg-white text-xs text-[#435048] cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-lg border border-[var(--border-input)] bg-[var(--bg-card)] text-xs text-[var(--ink-secondary)] cursor-pointer"
                 >
                   Отмена
                 </button>

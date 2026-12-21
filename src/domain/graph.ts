@@ -11,15 +11,18 @@ export interface MonogramPalette {
   bg: string;
   ring: string;
   text: string;
+  darkBg: string;
+  darkRing: string;
+  darkText: string;
 }
 
 const ARCHIVAL_PALETTES: readonly MonogramPalette[] = [
-  { bg: '#E7EFEA', ring: '#B7C9BC', text: '#2D4838' }, // muted sage
-  { bg: '#F4EAE0', ring: '#D9BC9D', text: '#6D4826' }, // warm ochre
-  { bg: '#F2E5E2', ring: '#D8B7B0', text: '#6B342B' }, // antique terracotta
-  { bg: '#E7ECF0', ring: '#B8C6D1', text: '#2D4659' }, // slate archive
-  { bg: '#EFE8EE', ring: '#CBBBC9', text: '#4E374B' }, // plum taupe
-  { bg: '#ECEEE4', ring: '#C4C9AE', text: '#3E482A' }, // olive parchment
+  { bg: '#E7EFEA', ring: '#B7C9BC', text: '#2D4838', darkBg: '#223128', darkRing: '#496754', darkText: '#C5DEC9' }, // muted sage
+  { bg: '#F4EAE0', ring: '#D9BC9D', text: '#6D4826', darkBg: '#33281E', darkRing: '#6E553A', darkText: '#E9CFAF' }, // warm ochre
+  { bg: '#F2E5E2', ring: '#D8B7B0', text: '#6B342B', darkBg: '#342320', darkRing: '#6F4942', darkText: '#E8C4BD' }, // antique terracotta
+  { bg: '#E7ECF0', ring: '#B8C6D1', text: '#2D4659', darkBg: '#202A33', darkRing: '#485E70', darkText: '#C1D4E3' }, // slate archive
+  { bg: '#EFE8EE', ring: '#CBBBC9', text: '#4E374B', darkBg: '#2E242D', darkRing: '#624C60', darkText: '#DEC9DC' }, // plum taupe
+  { bg: '#ECEEE4', ring: '#C4C9AE', text: '#3E482A', darkBg: '#292D21', darkRing: '#586144', darkText: '#D4DCBF' }, // olive parchment
 ];
 
 function hasAncestorPath(

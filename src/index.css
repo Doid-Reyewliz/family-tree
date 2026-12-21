@@ -3,15 +3,69 @@
 :root {
   --bg-canvas: #FAF7F2;
   --bg-card: #FFFDF9;
+  --bg-card-translucent: rgba(255, 253, 249, 0.95);
   --bg-elevated: #F4EFE6;
+  --bg-subtle: #FAF7F2;
+  --bg-input: #FFFFFF;
+  --bg-hover: #EFE7DA;
   --ink-primary: #1F2A24;
   --ink-secondary: #435048;
   --ink-muted: #6C7770;
+  --ink-faint: #969D98;
+  --ink-gold: #8A7553;
   --accent-sage: #4F6B5A;
   --accent-sage-dark: #3B5244;
   --accent-gold: #B8935A;
   --border-warm: #E5DDD0;
-  --danger: #A63D33;
+  --border-soft: #EFE8DC;
+  --border-input: #DDD3C3;
+  --border-hover: #C7B69B;
+  --badge-warm-bg: #F5EAD8;
+  --badge-warm-text: #7A5724;
+  --badge-warm-border: #E2CCA6;
+  --danger-bg: #FDF2F0;
+  --danger-border: #F0CFCB;
+  --danger-text: #A63D33;
+  --danger-solid: #A63D33;
+  --danger-solid-hover: #8B3128;
+  --connector-parent: #B8A990;
+  --connector-spouse: #B8935A;
+  --dot-color: rgba(184, 147, 90, 0.16);
+  --backdrop: rgba(31, 42, 36, 0.3);
+}
+
+html[data-theme="dark"] {
+  --bg-canvas: #161512;
+  --bg-card: #211F1B;
+  --bg-card-translucent: rgba(33, 31, 27, 0.95);
+  --bg-elevated: #2C2923;
+  --bg-subtle: #1B1915;
+  --bg-input: #1A1815;
+  --bg-hover: #343028;
+  --ink-primary: #F3EFE6;
+  --ink-secondary: #CBC3B4;
+  --ink-muted: #9B9385;
+  --ink-faint: #777064;
+  --ink-gold: #D3B079;
+  --accent-sage: #5E836D;
+  --accent-sage-dark: #4B6B58;
+  --accent-gold: #CCA466;
+  --border-warm: #363128;
+  --border-soft: #2D2922;
+  --border-input: #433C31;
+  --border-hover: #5D5242;
+  --badge-warm-bg: #352B1D;
+  --badge-warm-text: #E5C48D;
+  --badge-warm-border: #5E4A2C;
+  --danger-bg: #361E1C;
+  --danger-border: #6B3630;
+  --danger-text: #F2A096;
+  --danger-solid: #B8473C;
+  --danger-solid-hover: #9C3A30;
+  --connector-parent: #6C6252;
+  --connector-spouse: #C9A468;
+  --dot-color: rgba(204, 164, 102, 0.14);
+  --backdrop: rgba(0, 0, 0, 0.6);
 }
 
 html,
@@ -31,6 +85,26 @@ body,
 
 .canvas-paper-bg {
   background-color: var(--bg-canvas);
-  background-image: radial-gradient(rgba(184, 147, 90, 0.16) 1px, transparent 1px);
+  background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
   background-size: 24px 24px;
+}
+
+.monogram-medallion {
+  background-color: var(--m-bg);
+  color: var(--m-text);
+  border-color: var(--m-ring);
+}
+
+.monogram-medallion-ring {
+  border-color: var(--m-ring);
+}
+
+html[data-theme="dark"] .monogram-medallion {
+  background-color: var(--m-bg-d);
+  color: var(--m-text-d);
+  border-color: var(--m-ring-d);
+}
+
+html[data-theme="dark"] .monogram-medallion-ring {
+  border-color: var(--m-ring-d);
 }
