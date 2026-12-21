@@ -16,6 +16,7 @@ import { SupabaseFamilyRepository, type SupabaseLikeClient } from './supabaseRep
 export interface FamilyRepository {
   readonly mode: 'supabase' | 'demo';
   getSession(): Promise<boolean>;
+  onAuthStateChange?(callback: (signedIn: boolean) => void): () => void;
   signInWithCode(code: string): Promise<{ ok: true } | { ok: false; error: string }>;
   signOut(): Promise<void>;
   fetchTree(): Promise<FamilyTreeData>;

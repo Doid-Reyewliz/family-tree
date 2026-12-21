@@ -73,6 +73,48 @@ CREATE TRIGGER family_settings_set_updated_at
   BEFORE UPDATE ON public.family_settings
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
+-- 2b. Проверка отсутствия циклов в родственных связях на уровне БД (защита при параллельном редактировании и RPC)
+CREATE OR REPLACE FUNCTION public.prevent_relationship_cycle()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_has_cycle boolean;
+BEGIN
+  IF NEW.type <> 'parent_child' THEN
+    RETURN NEW;
+  END IF;
+
+  IF NEW.person_a_id = NEW.person_b_id THEN
+    RAISE EXCEPTION 'Нельзя связать человека с самим собой';
+  END IF;
+
+  WITH RECURSIVE ancestors(person_id) AS (
+    SELECT NEW.person_a_id
+    UNION
+    SELECT r.person_a_id
+    FROM public.relationships r
+    INNER JOIN ancestors a ON r.person_b_id = a.person_id
+    WHERE r.type = 'parent_child'
+      AND (NEW.id IS NULL OR r.id <> NEW.id)
+  )
+  SELECT EXISTS (
+    SELECT 1 FROM ancestors WHERE person_id = NEW.person_b_id
+  ) INTO v_has_cycle;
+
+  IF v_has_cycle THEN
+    RAISE EXCEPTION 'Нельзя создать циклическую родственную связь';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS relationships_prevent_cycle ON public.relationships;
+CREATE TRIGGER relationships_prevent_cycle
+  BEFORE INSERT OR UPDATE ON public.relationships
+  FOR EACH ROW EXECUTE FUNCTION public.prevent_relationship_cycle();
+
 -- 3. Строгая защита Row Level Security (только вошедшие по семейному коду)
 ALTER TABLE public.family_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.people ENABLE ROW LEVEL SECURITY;
@@ -180,11 +222,12 @@ BEGIN
     RAISE EXCEPTION 'Требуется вход по семейному коду';
   END IF;
 
-  IF payload IS NULL OR (payload->>'version')::int <> 1 THEN
+  IF payload IS NULL OR (payload->>'version')::int IS DISTINCT FROM 1 THEN
     RAISE EXCEPTION 'Некорректная версия резервной копии';
   END IF;
 
-  IF jsonb_typeof(payload->'people') <> 'array' OR jsonb_typeof(payload->'relationships') <> 'array' THEN
+  IF jsonb_typeof(payload->'people') IS DISTINCT FROM 'array'
+     OR jsonb_typeof(payload->'relationships') IS DISTINCT FROM 'array' THEN
     RAISE EXCEPTION 'Отсутствуют массивы people или relationships';
   END IF;
 
@@ -238,5 +281,5 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.restore_family_tree(jsonb) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.restore_family_tree(jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.restore_family_tree(jsonb) TO authenticated;

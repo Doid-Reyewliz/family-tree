@@ -19,6 +19,7 @@ interface PersonFormModalProps {
     removePortrait?: boolean;
     previousPhotoPath?: string | null;
     linkIntent?: RelativeLinkIntent | null;
+    onPersonCreated?: (personId: string) => void;
   }) => Promise<void>;
 }
 
@@ -54,6 +55,7 @@ export function PersonFormModal({
   const [removePortrait, setRemovePortrait] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [compressing, setCompressing] = useState(false);
+  const [createdPersonId, setCreatedPersonId] = useState<string | undefined>(existingPerson?.id);
   const [saving, setSaving] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -121,12 +123,13 @@ export function PersonFormModal({
         photoPath: existingPerson?.photoPath ?? null,
       };
       await onSave({
-        existingId: existingPerson?.id,
+        existingId: createdPersonId,
         input,
         newPortrait,
         removePortrait,
         previousPhotoPath: existingPerson?.photoPath ?? null,
         linkIntent,
+        onPersonCreated: (id) => setCreatedPersonId(id),
       });
       onClose();
     } catch (err) {

@@ -124,6 +124,7 @@ export function App({ repository }: AppProps) {
 
       {selectedPerson && (
         <PersonDrawer
+          key={selectedPerson.id}
           person={selectedPerson}
           people={tree.data.people}
           relationships={tree.data.relationships}

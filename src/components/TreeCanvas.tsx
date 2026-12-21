@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Maximize2, Minus, Plus, Crosshair, UserPlus } from 'lucide-react';
 import { computeTreeLayout } from '../domain/layout';
 import type { Person, PhotoFilter, Relationship, ViewMode } from '../domain/types';
@@ -112,25 +112,32 @@ export function TreeCanvas({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusRequest]);
 
-  const handleWheel = (e: React.WheelEvent) => {
-    e.preventDefault();
+  // Native non-passive wheel listener so trackpad/mouse wheel zoom cleanly calls preventDefault()
+  useLayoutEffect(() => {
     const el = containerRef.current;
     if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const rect = el.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
 
-    const zoomFactor = e.deltaY < 0 ? 1.1 : 0.91;
-    setTransform((prev) => {
-      const nextScale = clamp(prev.scale * zoomFactor, MIN_SCALE, MAX_SCALE);
-      const ratio = nextScale / prev.scale;
-      return {
-        scale: nextScale,
-        x: mouseX - (mouseX - prev.x) * ratio,
-        y: mouseY - (mouseY - prev.y) * ratio,
-      };
-    });
-  };
+      const zoomFactor = e.deltaY < 0 ? 1.1 : 0.91;
+      setTransform((prev) => {
+        const nextScale = clamp(prev.scale * zoomFactor, MIN_SCALE, MAX_SCALE);
+        const ratio = nextScale / prev.scale;
+        return {
+          scale: nextScale,
+          x: mouseX - (mouseX - prev.x) * ratio,
+          y: mouseY - (mouseY - prev.y) * ratio,
+        };
+      });
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+    };
+  }, [people.length]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('button')) return;
@@ -245,7 +252,7 @@ export function TreeCanvas({
   return (
     <div
       ref={containerRef}
-      onWheel={handleWheel}
+      data-testid="tree-canvas"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUpOrCancel}

@@ -17,6 +17,7 @@ import type { FamilyRepository } from './repository';
 const PORTRAITS_BUCKET = 'portraits';
 const SIGNED_URL_TTL_SECONDS = 3600;
 const SIGNED_URL_CACHE_MS = 50 * 60 * 1000;
+const NEGATIVE_URL_CACHE_MS = 2 * 60 * 1000;
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export interface SupabaseLikeClient {
@@ -25,8 +26,14 @@ export interface SupabaseLikeClient {
     signInWithPassword(creds: {
       email: string;
       password: string;
-    }): Promise<{ data: { session: unknown | null }; error: { message: string } | null }>;
+    }): Promise<{
+      data: { session: unknown | null };
+      error: { message: string; status?: number } | null;
+    }>;
     signOut(): Promise<{ error: { message: string } | null }>;
+    onAuthStateChange?(
+      callback: (event: string, session: unknown | null) => void,
+    ): { data: { subscription: { unsubscribe: () => void } } };
   };
   from(table: string): any;
   storage: {
@@ -143,7 +150,7 @@ function mapSettingsFromDb(row: DbSettingsRow | null): FamilySettings {
 
 export class SupabaseFamilyRepository implements FamilyRepository {
   readonly mode = 'supabase' as const;
-  private signedUrlCache = new Map<string, { url: string; expiresAt: number }>();
+  private signedUrlCache = new Map<string, { url: string | null; expiresAt: number }>();
 
   constructor(
     private readonly client: SupabaseLikeClient,
@@ -156,19 +163,63 @@ export class SupabaseFamilyRepository implements FamilyRepository {
     return Boolean(data.session);
   }
 
+  onAuthStateChange(callback: (signedIn: boolean) => void): () => void {
+    if (!this.client.auth.onAuthStateChange) {
+      return () => {};
+    }
+    const { data } = this.client.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT') {
+        this.signedUrlCache.clear();
+        callback(false);
+      } else if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+        callback(Boolean(session));
+      }
+    });
+    return () => {
+      data.subscription.unsubscribe();
+    };
+  }
+
   async signInWithCode(code: string): Promise<{ ok: true } | { ok: false; error: string }> {
     const trimmed = code.trim();
     if (!trimmed) {
       return { ok: false, error: 'Введите семейный код' };
     }
-    const { data, error } = await this.client.auth.signInWithPassword({
-      email: this.familyEmail,
-      password: trimmed,
-    });
-    if (error || !data.session) {
-      return { ok: false, error: 'Неверный семейный код' };
+    try {
+      const { data, error } = await this.client.auth.signInWithPassword({
+        email: this.familyEmail,
+        password: trimmed,
+      });
+      if (error) {
+        const msg = (error.message || '').toLowerCase();
+        if (
+          msg.includes('invalid login credentials') ||
+          msg.includes('invalid_credentials') ||
+          error.status === 400
+        ) {
+          return { ok: false, error: 'Неверный семейный код' };
+        }
+        if (error.status === 429 || msg.includes('rate limit') || msg.includes('too many')) {
+          return {
+            ok: false,
+            error: 'Слишком много попыток входа — подождите минуту и попробуйте снова',
+          };
+        }
+        return {
+          ok: false,
+          error: 'Не удалось подключиться к серверу. Проверьте интернет и настройки Supabase.',
+        };
+      }
+      if (!data.session) {
+        return { ok: false, error: 'Неверный семейный код' };
+      }
+      return { ok: true };
+    } catch {
+      return {
+        ok: false,
+        error: 'Не удалось подключиться к серверу. Проверьте интернет-соединение.',
+      };
     }
-    return { ok: true };
   }
 
   async signOut(): Promise<void> {
@@ -315,6 +366,10 @@ export class SupabaseFamilyRepository implements FamilyRepository {
         .from(PORTRAITS_BUCKET)
         .createSignedUrl(photoPath, SIGNED_URL_TTL_SECONDS);
       if (error || !data?.signedUrl) {
+        this.signedUrlCache.set(photoPath, {
+          url: null,
+          expiresAt: Date.now() + NEGATIVE_URL_CACHE_MS,
+        });
         return null;
       }
       this.signedUrlCache.set(photoPath, {
@@ -323,6 +378,10 @@ export class SupabaseFamilyRepository implements FamilyRepository {
       });
       return data.signedUrl;
     } catch {
+      this.signedUrlCache.set(photoPath, {
+        url: null,
+        expiresAt: Date.now() + NEGATIVE_URL_CACHE_MS,
+      });
       return null;
     }
   }

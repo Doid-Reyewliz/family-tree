@@ -128,6 +128,7 @@ describe('SupabaseFamilyRepository', () => {
         getSession,
         signInWithPassword,
         signOut,
+        onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
       },
       from: vi.fn(),
       storage: {
@@ -147,6 +148,35 @@ describe('SupabaseFamilyRepository', () => {
 
     return { client, signInWithPassword, createSignedUrl, rpc };
   }
+
+  it('distinguishes invalid family code from network/rate-limit auth errors (Review #9)', async () => {
+    const { client, signInWithPassword } = createMockClient();
+    signInWithPassword.mockResolvedValueOnce({
+      data: { session: null },
+      error: { message: 'Failed to fetch' },
+    });
+
+    const repo = new SupabaseFamilyRepository(client, 'family@ourtree.local');
+    const netRes = await repo.signInWithCode('our-secret-code');
+    expect(netRes.ok).toBe(false);
+    if (!netRes.ok) {
+      expect(netRes.error).not.toBe('Неверный семейный код');
+      expect(netRes.error).toMatch(/подключиться|связ/i);
+    }
+  });
+
+  it('caches negative signed URL lookups so missing portraits do not spam Storage (Review #5)', async () => {
+    const { client, createSignedUrl } = createMockClient();
+    createSignedUrl.mockResolvedValue({
+      data: null,
+      error: { message: 'Object not found' },
+    });
+
+    const repo = new SupabaseFamilyRepository(client, 'family@ourtree.local');
+    expect(await repo.resolvePortraitUrl('missing.webp')).toBeNull();
+    expect(await repo.resolvePortraitUrl('missing.webp')).toBeNull();
+    expect(createSignedUrl).toHaveBeenCalledTimes(1);
+  });
 
   it('signs in with hidden family email and returns Russian error for invalid family code', async () => {
     const { client, signInWithPassword } = createMockClient();

@@ -33,6 +33,7 @@ export function useFamilyTree(repository: FamilyRepository) {
   const [portraitUrls, setPortraitUrls] = useState<Record<string, string | null>>({});
 
   const mountedRef = useRef(true);
+  const refreshSeqRef = useRef(0);
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -41,7 +42,7 @@ export function useFamilyTree(repository: FamilyRepository) {
   }, []);
 
   const resolvePortraits = useCallback(
-    async (people: Person[]) => {
+    async (people: Person[], requestSeq: number) => {
       const entries = await Promise.all(
         people.map(async (p) => {
           if (!p.photoPath) return [p.id, null] as const;
@@ -49,7 +50,7 @@ export function useFamilyTree(repository: FamilyRepository) {
           return [p.id, url] as const;
         }),
       );
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || refreshSeqRef.current !== requestSeq) return;
       const next: Record<string, string | null> = {};
       for (const [id, url] of entries) {
         next[id] = url;
@@ -60,19 +61,20 @@ export function useFamilyTree(repository: FamilyRepository) {
   );
 
   const refreshTree = useCallback(async () => {
+    const seq = ++refreshSeqRef.current;
     try {
       const tree = await repository.fetchTree();
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || refreshSeqRef.current !== seq) return;
       setData(tree);
       setError(null);
-      await resolvePortraits(tree.people);
+      await resolvePortraits(tree.people, seq);
     } catch (err) {
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || refreshSeqRef.current !== seq) return;
       setError(err instanceof Error ? err.message : 'Не удалось загрузить семейное древо');
     }
   }, [repository, resolvePortraits]);
 
-  // Check initial session
+  // Check initial session & listen to session expiry/revocation
   useEffect(() => {
     let active = true;
     setAuthChecked(false);
@@ -88,15 +90,32 @@ export function useFamilyTree(repository: FamilyRepository) {
         setIsAuthenticated(false);
         setAuthChecked(true);
       });
+
+    const unsubAuth = repository.onAuthStateChange?.((signedIn) => {
+      if (!active) return;
+      setIsAuthenticated(signedIn);
+      if (!signedIn) {
+        setData({
+          settings: { ...DEFAULT_FAMILY_SETTINGS },
+          people: [],
+          relationships: [],
+        });
+        setPortraitUrls({});
+      }
+    });
+
     return () => {
       active = false;
+      unsubAuth?.();
     };
   }, [repository]);
 
-  // Load tree & subscribe to realtime once authenticated
+  // Load tree & subscribe to debounced realtime updates once authenticated
   useEffect(() => {
     if (!authChecked || !isAuthenticated) return;
     let active = true;
+    let debounceTimer: number | null = null;
+
     setLoading(true);
     refreshTree().finally(() => {
       if (active) setLoading(false);
@@ -104,7 +123,13 @@ export function useFamilyTree(repository: FamilyRepository) {
 
     const unsubscribe = repository.subscribe({
       onChange: () => {
-        void refreshTree();
+        if (debounceTimer !== null) {
+          window.clearTimeout(debounceTimer);
+        }
+        debounceTimer = window.setTimeout(() => {
+          debounceTimer = null;
+          if (active) void refreshTree();
+        }, 280);
       },
       onStatus: (nextStatus) => {
         if (active) setStatus(nextStatus);
@@ -113,6 +138,9 @@ export function useFamilyTree(repository: FamilyRepository) {
 
     return () => {
       active = false;
+      if (debounceTimer !== null) {
+        window.clearTimeout(debounceTimer);
+      }
       unsubscribe();
     };
   }, [authChecked, isAuthenticated, refreshTree, repository]);
@@ -155,35 +183,82 @@ export function useFamilyTree(repository: FamilyRepository) {
       removePortrait?: boolean;
       previousPhotoPath?: string | null;
       linkIntent?: RelativeLinkIntent | null;
+      onPersonCreated?: (personId: string) => void;
     }): Promise<Person> => {
-      const { existingId, input, newPortrait, removePortrait, previousPhotoPath, linkIntent } = params;
+      const {
+        existingId,
+        input,
+        newPortrait,
+        removePortrait,
+        previousPhotoPath,
+        linkIntent,
+        onPersonCreated,
+      } = params;
+
+      const bestEffortDelete = async (path: string | null | undefined) => {
+        if (!path) return;
+        try {
+          await repository.deletePortrait(path);
+        } catch {
+          // Non-fatal Storage cleanup failure
+        }
+      };
 
       let person: Person;
       if (existingId) {
         let nextPhotoPath = input.photoPath;
+        let uploadedPath: string | null = null;
         if (removePortrait) {
-          if (previousPhotoPath) {
-            await repository.deletePortrait(previousPhotoPath);
-          }
           nextPhotoPath = null;
         } else if (newPortrait) {
-          const uploadedPath = await repository.uploadPortrait(
+          uploadedPath = await repository.uploadPortrait(
             existingId,
             newPortrait.blob,
             newPortrait.contentType,
             newPortrait.extension,
           );
-          if (previousPhotoPath && previousPhotoPath !== uploadedPath) {
-            await repository.deletePortrait(previousPhotoPath);
-          }
           nextPhotoPath = uploadedPath;
         }
-        person = await repository.updatePerson(existingId, {
-          ...input,
-          photoPath: nextPhotoPath,
-        });
+
+        try {
+          person = await repository.updatePerson(existingId, {
+            ...input,
+            photoPath: nextPhotoPath,
+          });
+        } catch (err) {
+          // Roll back newly uploaded orphan portrait if DB write failed
+          if (uploadedPath) {
+            await bestEffortDelete(uploadedPath);
+          }
+          throw err;
+        }
+
+        // Delete previous Storage object ONLY after DB update succeeded
+        if (removePortrait && previousPhotoPath) {
+          await bestEffortDelete(previousPhotoPath);
+        } else if (uploadedPath && previousPhotoPath && previousPhotoPath !== uploadedPath) {
+          await bestEffortDelete(previousPhotoPath);
+        }
+
+        // If retrying a newly created person whose link step previously failed, wire the link now
+        if (linkIntent) {
+          if (linkIntent.relation === 'parent') {
+            await repository.addRelationship('parent_child', person.id, linkIntent.anchorPersonId);
+          } else if (linkIntent.relation === 'child') {
+            await repository.addRelationship('parent_child', linkIntent.anchorPersonId, person.id);
+          } else if (linkIntent.relation === 'spouse') {
+            await repository.addRelationship(
+              'spouse',
+              linkIntent.anchorPersonId,
+              person.id,
+              linkIntent.spouseMeta ?? { status: 'married' },
+            );
+          }
+        }
       } else {
         person = await repository.createPerson({ ...input, photoPath: null });
+        onPersonCreated?.(person.id);
+
         if (newPortrait) {
           const uploadedPath = await repository.uploadPortrait(
             person.id,
@@ -191,7 +266,12 @@ export function useFamilyTree(repository: FamilyRepository) {
             newPortrait.contentType,
             newPortrait.extension,
           );
-          person = await repository.updatePerson(person.id, { photoPath: uploadedPath });
+          try {
+            person = await repository.updatePerson(person.id, { photoPath: uploadedPath });
+          } catch (err) {
+            await bestEffortDelete(uploadedPath);
+            throw err;
+          }
         }
         if (linkIntent) {
           if (linkIntent.relation === 'parent') {
@@ -217,10 +297,15 @@ export function useFamilyTree(repository: FamilyRepository) {
 
   const deletePerson = useCallback(
     async (person: Person) => {
-      if (person.photoPath) {
-        await repository.deletePortrait(person.photoPath);
-      }
+      // Delete DB row FIRST; remove Storage object best-effort only after DB delete succeeds
       await repository.deletePerson(person.id);
+      if (person.photoPath) {
+        try {
+          await repository.deletePortrait(person.photoPath);
+        } catch {
+          // Non-fatal Storage cleanup failure
+        }
+      }
       await refreshTree();
     },
     [repository, refreshTree],
@@ -249,9 +334,10 @@ export function useFamilyTree(repository: FamilyRepository) {
 
   const restoreBackup = useCallback(
     async (payload: BackupPayloadV1) => {
+      const seq = ++refreshSeqRef.current;
       const next = await repository.restoreBackup(payload);
       setData(next);
-      await resolvePortraits(next.people);
+      await resolvePortraits(next.people, seq);
     },
     [repository, resolvePortraits],
   );

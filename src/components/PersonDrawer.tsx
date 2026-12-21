@@ -53,6 +53,7 @@ export function PersonDrawer({
 }: PersonDrawerProps) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [linkingMode, setLinkingMode] = useState<'parent' | 'child' | 'spouse' | null>(null);
   const [selectedExistingId, setSelectedExistingId] = useState('');
   const [linkError, setLinkError] = useState<string | null>(null);
@@ -79,11 +80,23 @@ export function PersonDrawer({
 
   const handleConfirmDelete = async () => {
     setDeleting(true);
+    setActionError(null);
     try {
       await onDelete(person);
       onClose();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Не удалось удалить родственника');
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const handleUnlink = async (relationshipId: string) => {
+    setActionError(null);
+    try {
+      await onUnlinkRelationship(relationshipId);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Не удалось убрать связь');
     }
   };
 
@@ -149,6 +162,14 @@ export function PersonDrawer({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-5 py-5 space-y-6">
+          {actionError && (
+            <p
+              role="alert"
+              className="text-xs text-[#A63D33] bg-[#FDF2F0] border border-[#F0CFCB] rounded-lg px-3 py-2"
+            >
+              {actionError}
+            </p>
+          )}
           {/* Header with portrait or archival monogram */}
           <div className="flex items-start gap-4">
             <PersonAvatar person={person} photoUrl={photoUrl} size="lg" />
@@ -313,7 +334,7 @@ export function PersonDrawer({
                 relId: findParentChildRelId(p.id, person.id),
               }))}
               onSelect={onSelectPerson}
-              onUnlink={onUnlinkRelationship}
+              onUnlink={handleUnlink}
             />
             <RelativeGroup
               title="Супруги"
@@ -328,7 +349,7 @@ export function PersonDrawer({
                   .join(', '),
               }))}
               onSelect={onSelectPerson}
-              onUnlink={onUnlinkRelationship}
+              onUnlink={handleUnlink}
             />
             <RelativeGroup
               title="Братья и сёстры"
@@ -342,7 +363,7 @@ export function PersonDrawer({
                 relId: findParentChildRelId(person.id, p.id),
               }))}
               onSelect={onSelectPerson}
-              onUnlink={onUnlinkRelationship}
+              onUnlink={handleUnlink}
             />
           </div>
         </div>

@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { App } from '../App';
 import { LocalDemoRepository } from '../services/localDemoRepository';
 import type { FamilyRepository } from '../services/repository';
@@ -198,5 +200,102 @@ describe('App — Family Tree UI & Integration Flows', () => {
     await waitFor(() => {
       expect(repo.restoreBackup).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it('does not delete portrait from Storage if DB updatePerson fails (Review #2)', async () => {
+    const user = userEvent.setup();
+    const repo = createMockSupabaseRepo(true);
+    vi.mocked(repo.updatePerson).mockRejectedValueOnce(new Error('DB offline'));
+
+    render(<App repository={repo} />);
+    await user.click(await screen.findByTestId('person-card-demo-nikolay'));
+    await user.click(screen.getByRole('button', { name: /Редактировать/i }));
+    await user.click(screen.getByRole('button', { name: /Удалить фото/i }));
+    await user.click(screen.getByRole('button', { name: /Сохранить/i }));
+
+    expect(await screen.findByText(/DB offline/i)).toBeInTheDocument();
+    expect(repo.deletePortrait).not.toHaveBeenCalled();
+  });
+
+  it('does not duplicate a person when retrying after a failed quick-add link step (Review #3)', async () => {
+    const user = userEvent.setup();
+    const repo = createMockSupabaseRepo(true);
+    vi.mocked(repo.addRelationship).mockRejectedValueOnce(new Error('Временный сбой связи'));
+
+    render(<App repository={repo} />);
+    await user.click(await screen.findByTestId('person-card-demo-artem'));
+    await user.click(screen.getByRole('button', { name: /\+ Ребёнок/i }));
+    await user.type(await screen.findByLabelText(/^Имя/i), 'Степан');
+    await user.click(screen.getByRole('button', { name: /Сохранить/i }));
+
+    expect(await screen.findByText(/Временный сбой связи/i)).toBeInTheDocument();
+    expect(repo.createPerson).toHaveBeenCalledTimes(1);
+
+    // Clicking Сохранить again retries linking/updating without inserting a second person
+    await user.click(screen.getByRole('button', { name: /Сохранить/i }));
+    await waitFor(() => {
+      expect(repo.addRelationship).toHaveBeenCalledTimes(2);
+    });
+    expect(repo.createPerson).toHaveBeenCalledTimes(1);
+  });
+
+  it('resets delete confirmation when navigating to another relative and surfaces delete errors (Review #4)', async () => {
+    const user = userEvent.setup();
+    const repo = createMockSupabaseRepo(true);
+    vi.mocked(repo.deletePerson).mockRejectedValueOnce(new Error('Не удалось удалить запись'));
+
+    render(<App repository={repo} />);
+    await user.click(await screen.findByTestId('person-card-demo-praskovya'));
+    await user.click(screen.getByRole('button', { name: /Удалить из древа/i }));
+    expect(screen.getByRole('button', { name: /Да, удалить/i })).toBeInTheDocument();
+
+    // Navigate to relative Василий -> delete confirmation must reset!
+    const drawer = screen.getByRole('dialog', { name: /карточка родственника/i });
+    await user.click(within(drawer).getByRole('button', { name: /Василий Морозов.*в браке/i }));
+    expect(screen.queryByRole('button', { name: /Да, удалить/i })).not.toBeInTheDocument();
+
+    // Failing delete surfaces Russian error inside drawer without unhandled rejection
+    await user.click(screen.getByRole('button', { name: /Удалить из древа/i }));
+    await user.click(screen.getByRole('button', { name: /Да, удалить/i }));
+    expect(await screen.findByText(/Не удалось удалить запись/i)).toBeInTheDocument();
+  });
+
+  it('debounces rapid realtime change bursts into a single tree refresh (Review #5)', async () => {
+    const triggerRef: { fn: (() => void) | null } = { fn: null };
+    const repo = createMockSupabaseRepo(true);
+    vi.mocked(repo.subscribe).mockImplementation(({ onChange, onStatus }) => {
+      triggerRef.fn = onChange;
+      onStatus('connected');
+      return () => {};
+    });
+
+    render(<App repository={repo} />);
+    await screen.findByText(/Прасковья/i);
+    expect(repo.fetchTree).toHaveBeenCalledTimes(1);
+
+    // Burst 5 realtime events
+    for (let i = 0; i < 5; i++) {
+      triggerRef.fn?.();
+    }
+
+    await waitFor(
+      () => {
+        expect(repo.fetchTree).toHaveBeenCalledTimes(2);
+      },
+      { timeout: 1000 },
+    );
+  });
+
+  it('allows browser pinch-zoom in index.html viewport and attaches non-passive wheel zoom (Review #7 & #8)', async () => {
+    const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf-8');
+    expect(html).not.toMatch(/user-scalable=no/i);
+    expect(html).not.toMatch(/maximum-scale=1/i);
+
+    const repo = new LocalDemoRepository();
+    render(<App repository={repo} />);
+    const canvas = await screen.findByTestId('tree-canvas');
+    const wheelEvent = new WheelEvent('wheel', { deltaY: -100, cancelable: true, bubbles: true });
+    fireEvent(canvas, wheelEvent);
+    expect(wheelEvent.defaultPrevented).toBe(true);
   });
 });

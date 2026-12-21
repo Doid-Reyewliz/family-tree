@@ -31,7 +31,20 @@ describe('supabase/schema.sql security & functional contract', () => {
 
     expect(sql).toMatch(/CREATE OR REPLACE FUNCTION\s+public\.restore_family_tree\s*\(\s*payload\s+jsonb\s*\)/i);
     expect(sql).toMatch(/SECURITY INVOKER/i);
-    expect(sql).toMatch(/REVOKE ALL ON FUNCTION\s+public\.restore_family_tree\(jsonb\)\s+FROM\s+PUBLIC/i);
+    expect(sql).toMatch(/REVOKE ALL ON FUNCTION\s+public\.restore_family_tree\(jsonb\)\s+FROM\s+PUBLIC\s*,\s*anon/i);
     expect(sql).toMatch(/GRANT EXECUTE ON FUNCTION\s+public\.restore_family_tree\(jsonb\)\s+TO\s+authenticated/i);
+  });
+
+  it('uses NULL-safe IS DISTINCT FROM validation in restore_family_tree (Review #1)', () => {
+    const sql = readFileSync(schemaPath, 'utf-8');
+    expect(sql).toMatch(/\(payload->>'version'\)::int\s+IS DISTINCT FROM\s+1/i);
+    expect(sql).toMatch(/jsonb_typeof\(payload->'people'\)\s+IS DISTINCT FROM\s+'array'/i);
+    expect(sql).toMatch(/jsonb_typeof\(payload->'relationships'\)\s+IS DISTINCT FROM\s+'array'/i);
+  });
+
+  it('enforces parent_child acyclicity at database trigger level (Review #6)', () => {
+    const sql = readFileSync(schemaPath, 'utf-8');
+    expect(sql).toMatch(/WITH RECURSIVE/i);
+    expect(sql).toMatch(/BEFORE INSERT OR UPDATE ON\s+public\.relationships/i);
   });
 });
