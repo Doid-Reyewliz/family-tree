@@ -21,10 +21,10 @@
    - **Email:** `family@familytree.local`
    - **Password:** придумайте ваш **Семейный код** (именно его родственники будут вводить при входе на сайт)
    - Включите галочку **Auto Confirm User**.
-4. Откройте **Settings -> API** и скопируйте `Project URL` и `anon public` key.
+4. Откройте **Settings -> API** (или **API Keys**) и скопируйте `Project URL` и **Publishable key** (`sb_publishable_...`, либо `anon public` на вкладке Legacy). **Secret key использовать нельзя.**
 5. В вашем репозитории на GitHub откройте **Settings -> Secrets and variables -> Actions -> Secrets** и добавьте:
    - `VITE_SUPABASE_URL` = ваш Project URL
-   - `VITE_SUPABASE_ANON_KEY` = ваш `anon public` key
+   - `VITE_SUPABASE_ANON_KEY` = ваш Publishable key (`sb_publishable_...`)
 6. В **Settings -> Pages** выберите источник **GitHub Actions** и перезапустите workflow **Deploy to GitHub Pages**.
 
 ## Локальный запуск

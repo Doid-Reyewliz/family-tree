@@ -20,9 +20,8 @@ jobs:
             exit 0
           fi
           curl --fail --silent --show-error \
-            -X POST "${SUPABASE_URL}/rest/v1/rpc/ping" \
+            -X POST "${SUPABASE_URL%/}/rest/v1/rpc/ping" \
             -H "apikey: ${SUPABASE_ANON_KEY}" \
-            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
             -H "Content-Type: application/json" \
             -d '{}'
           echo ""
