@@ -323,4 +323,50 @@ describe('App — Family Tree UI & Integration Flows', () => {
     expect(document.documentElement.dataset.theme).toBe('light');
     expect(localStorage.getItem('family-tree-theme')).toBe('light');
   });
+
+  it('supports mobile two-finger pinch-to-zoom even when starting on top of a person card', async () => {
+    const repo = new LocalDemoRepository();
+    render(<App repository={repo} />);
+
+    const canvas = await screen.findByTestId('tree-canvas');
+    const card = await screen.findByTestId('person-card-demo-praskovya');
+    const stage = screen.getByTestId('tree-canvas-stage');
+
+    const readScale = () => {
+      const m = stage.style.transform.match(/scale\(([^)]+)\)/);
+      return m ? Number(m[1]) : 1;
+    };
+
+    const initialScale = readScale();
+
+    // Start two-finger pinch right on top of a person card button
+    const touchStart = new Event('touchstart', { bubbles: true, cancelable: true }) as TouchEvent;
+    Object.defineProperty(touchStart, 'touches', {
+      value: [
+        { identifier: 1, clientX: 120, clientY: 200 },
+        { identifier: 2, clientX: 220, clientY: 200 },
+      ],
+    });
+    fireEvent(card, touchStart);
+
+    // Spread fingers apart (distance 100 -> 200 => ~2x zoom)
+    const touchMove = new Event('touchmove', { bubbles: true, cancelable: true }) as TouchEvent;
+    Object.defineProperty(touchMove, 'touches', {
+      value: [
+        { identifier: 1, clientX: 70, clientY: 200 },
+        { identifier: 2, clientX: 270, clientY: 200 },
+      ],
+    });
+    fireEvent(canvas, touchMove);
+
+    expect(touchMove.defaultPrevented).toBe(true);
+    expect(readScale()).toBeGreaterThan(initialScale * 1.4);
+
+    // End pinch -> should NOT have accidentally opened the person drawer
+    const touchEnd = new Event('touchend', { bubbles: true, cancelable: true }) as TouchEvent;
+    Object.defineProperty(touchEnd, 'touches', { value: [] });
+    fireEvent(canvas, touchEnd);
+
+    expect(screen.queryByRole('dialog', { name: /карточка родственника/i })).not.toBeInTheDocument();
+  });
 });
